@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Discipline</title>
+
+<!-- iOS home-screen app behaviour -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Discipline">
+<meta name="theme-color" content="#15171C">
+<link rel="apple-touch-icon" href="icon.png">
+
+<style>
+  html,body{margin:0; background:#15171C; min-height:100%;}
+  body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);}
+
+  #app{
+    --bg:#15171C; --card:#1D2026; --card-2:#23262E; --line:#2C313B;
+    --ink:#EDEFF3; --muted:#8B93A1; --faint:#5B6470;
+    --good:#3DD68C; --ok:#F5B544; --bad:#FF5C5C; --accent:#5B8DEF;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); max-width:760px; margin:0 auto; padding:20px 16px 48px;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app *{box-sizing:border-box;}
+  #app h1,#app h2,#app p{margin:0;}
+
+  .top{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .mark{width:34px; height:34px; border-radius:9px;
+    background:linear-gradient(140deg,var(--good),var(--accent)); box-shadow:0 4px 14px rgba(61,214,140,.25);}
+  .brand h1{font-size:19px; font-weight:650; letter-spacing:-.2px;}
+  .date{font-size:13px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums;}
+  .reset{background:transparent; border:1px solid var(--line); color:var(--muted);
+    padding:8px 13px; border-radius:9px; font-size:12.5px; cursor:pointer; transition:.15s;}
+  .reset:hover{color:var(--ink); border-color:var(--faint);}
+  .reset:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  .hero{background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:22px; display:flex; align-items:center; gap:26px; margin-bottom:18px;}
+  .ring-wrap{position:relative; width:128px; height:128px; flex:none;}
+  .ring{width:128px; height:128px; transform:rotate(-90deg);}
+  .ring-track{fill:none; stroke:var(--card-2); stroke-width:9;}
+  .ring-fill{fill:none; stroke:var(--good); stroke-width:9; stroke-linecap:round;
+    stroke-dasharray:326.7; stroke-dashoffset:326.7; transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1), stroke .4s;}
+  .ring-center{position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:3px;}
+  .pct{font-size:34px; font-weight:680; letter-spacing:-1px; font-variant-numeric:tabular-nums;}
+  .pct small{font-size:15px; font-weight:600; color:var(--muted);}
+  .status{font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);}
+
+  .hero-meta{display:flex; gap:14px; flex:1; justify-content:space-around;}
+  .stat{display:flex; flex-direction:column; align-items:center; gap:3px;}
+  .stat-num{font-size:26px; font-weight:680; font-variant-numeric:tabular-nums; letter-spacing:-.5px;}
+  .stat-label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;}
+
+  .list{display:flex; flex-direction:column; gap:8px; margin-bottom:20px;}
+  .group-label{font-size:11px; font-weight:650; text-transform:uppercase; letter-spacing:1px;
+    color:var(--faint); margin:14px 2px 2px;}
+  .group-label:first-child{margin-top:0;}
+  .row{display:flex; align-items:center; gap:13px; background:var(--card); border:1px solid var(--line);
+    border-radius:13px; padding:13px 15px; cursor:pointer; transition:.15s; user-select:none;
+    -webkit-tap-highlight-color:transparent;}
+  .row:hover{border-color:var(--faint);}
+  .row.done{background:var(--card-2);}
+  .row.done .r-label{color:var(--muted); text-decoration:line-through; text-decoration-color:var(--faint);}
+  .box{width:24px; height:24px; border-radius:7px; border:2px solid var(--faint); flex:none;
+    display:grid; place-items:center; transition:.15s;}
+  .row.done .box{background:var(--good); border-color:var(--good);}
+  .box svg{width:14px; height:14px; opacity:0; transform:scale(.5); transition:.18s;}
+  .row.done .box svg{opacity:1; transform:scale(1);}
+  .r-time{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; width:104px; flex:none;}
+  .r-main{flex:1; min-width:0;}
+  .r-label{font-size:14.5px; font-weight:540; line-height:1.25;}
+  .r-tag{display:inline-block; font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:6px;
+    margin-left:8px; text-transform:uppercase; letter-spacing:.4px; vertical-align:middle;}
+  .tag-core{background:rgba(91,141,239,.15); color:#9DBBF5;}
+  .tag-bonus{background:rgba(61,214,140,.14); color:var(--good);}
+  .tag-flex{background:rgba(139,147,161,.13); color:var(--muted);}
+
+  .graph-card{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px;}
+  .graph-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;}
+  .graph-head h2{font-size:15px; font-weight:620;}
+  .legend{font-size:11px; color:var(--muted); display:flex; align-items:center; gap:6px;}
+  .legend .dot{margin-left:6px;}
+  .dot{display:inline-block; width:8px; height:8px; border-radius:50%; vertical-align:middle; margin-right:1px;}
+  .dot.good{background:var(--good);} .dot.ok{background:var(--ok);} .dot.bad{background:var(--bad);}
+
+  .graph{display:flex; align-items:flex-end; gap:6px; height:150px; padding:8px 2px 0;
+    overflow-x:auto; scroll-behavior:smooth; -webkit-overflow-scrolling:touch;}
+  .graph::-webkit-scrollbar{height:7px;}
+  .graph::-webkit-scrollbar-thumb{background:var(--line); border-radius:4px;}
+  .graph::-webkit-scrollbar-track{background:transparent;}
+  .bar-col{flex:0 0 26px; display:flex; flex-direction:column; align-items:center; gap:7px; height:100%;}
+  .bar-track{flex:1; width:14px; display:flex; align-items:flex-end; position:relative;}
+  .bar{width:100%; border-radius:5px 5px 3px 3px; min-height:3px;
+    transition:height .5s cubic-bezier(.4,0,.2,1), background .3s; background:var(--card-2);}
+  .bar.good{background:var(--good);} .bar.ok{background:var(--ok);} .bar.bad{background:var(--bad);}
+  .bar-col.today .bar-track::after{content:""; position:absolute; inset:-3px -2px; border:1.5px dashed var(--faint);
+    border-radius:7px; pointer-events:none;}
+  .bar-day{font-size:10px; color:var(--faint); font-variant-numeric:tabular-nums; text-align:center; line-height:1.2;}
+  .bar-day .mo{display:block; font-size:9px; font-weight:650; color:var(--muted); margin-top:1px;}
+  .bar-col.today .bar-day{color:var(--ink); font-weight:650;}
+  .hint{font-size:12px; color:var(--muted); margin-top:16px; line-height:1.5;}
+
+  @media (max-width:560px){
+    .hero{flex-direction:column; gap:18px;}
+    .hero-meta{width:100%;}
+    .r-time{width:90px; font-size:11px;}
+    .r-tag{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){ #app *{transition:none!important;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <span class="mark"></span>
+      <div>
+        <h1>Daily Discipline</h1>
+        <p id="todayLabel" class="date">—</p>
+      </div>
+    </div>
+    <button id="resetBtn" class="reset" title="Clear today's checks">Reset today</button>
+  </header>
+
+  <section class="hero">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 120 120" class="ring">
+        <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+        <circle id="ringFill" class="ring-fill" cx="60" cy="60" r="52"></circle>
+      </svg>
+      <div class="ring-center">
+        <span id="pct" class="pct">0<small>%</small></span>
+        <span id="statusText" class="status">Off track</span>
+      </div>
+    </div>
+    <div class="hero-meta">
+      <div class="stat">
+        <span id="streak" class="stat-num">0</span>
+        <span class="stat-label">day streak</span>
+      </div>
+      <div class="stat">
+        <span id="avg7" class="stat-num">—</span>
+        <span class="stat-label">all-time avg</span>
+      </div>
+      <div class="stat">
+        <span id="best" class="stat-num">—</span>
+        <span class="stat-label">best day</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="list" id="list"></section>
+
+  <section class="graph-card">
+    <div class="graph-head">
+      <h2 id="graphTitle">Every day</h2>
+      <span class="legend">
+        <i class="dot good"></i>on track
+        <i class="dot ok"></i>slipping
+        <i class="dot bad"></i>off
+      </span>
+    </div>
+    <div id="graph" class="graph"></div>
+    <p class="hint">A bar fills with what you actually finished. Skip your core work and the day shows up short and red.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#15171C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+
+  // ---- the schedule ----
+  const TASKS=[
+    {id:'bath',  time:'9:00–10:00 AM', label:'Wake up, bath, freshen up', type:'core', grp:'Morning'},
+    {id:'learn1',time:'10:00–12:00 PM',label:'Learning Block 1 — deep / new material', type:'core', grp:'Morning'},
+    {id:'cook',  time:'12:00–2:00 PM', label:'Cook everything for the day', type:'core', grp:'Afternoon'},
+    {id:'lunch', time:'2:00–2:30 PM',  label:'Lunch', type:'core', grp:'Afternoon'},
+    {id:'break', time:'2:30–3:00 PM',  label:'Break / decompress', type:'flex', grp:'Afternoon'},
+    {id:'prep',  time:'3:00–4:00 PM',  label:'Interview prep', type:'core', grp:'Afternoon'},
+    {id:'buf1',  time:'4:00–4:30 PM',  label:'Buffer', type:'flex', grp:'Afternoon'},
+    {id:'learn2',time:'4:30–6:30 PM',  label:'Learning Block 2 — review / practice', type:'core', grp:'Afternoon'},
+    {id:'buf2',  time:'6:30–7:30 PM',  label:'Free buffer — walk / exercise / errands', type:'flex', grp:'Evening'},
+    {id:'dinner',time:'7:30–8:00 PM',  label:'Dinner', type:'core', grp:'Evening'},
+    {id:'evening',time:'8:00–10:00 PM',label:'Evening session — project / extra study', type:'bonus', grp:'Evening'},
+    {id:'wind',  time:'10:00–1:00 AM', label:'Wind down / free time', type:'flex', grp:'Evening'},
+    {id:'sleep', time:'1:00 AM',       label:'Sleep (8 hrs)', type:'core', grp:'Evening'},
+  ];
+
+  // ---- storage: phone's own localStorage, with safe fallbacks ----
+  const KEY='discipline-tracker-v1';
+  let mem={days:{}};
+  let data={days:{}};
+  function lsOK(){ try{const t='__t';localStorage.setItem(t,'1');localStorage.removeItem(t);return true;}catch(e){return false;} }
+  const LS=lsOK();
+  function load(){
+    if(LS){ try{const r=localStorage.getItem(KEY); if(r) data=JSON.parse(r);}catch(e){data={days:{}};} }
+    else{ data=mem; }
+    if(!data.days) data.days={};
+  }
+  function save(){
+    if(LS){ try{localStorage.setItem(KEY, JSON.stringify(data));}catch(e){} }
+    else{ mem=data; }
+  }
+
+  const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const keyToDate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);};
+
+  // scoring: core tasks form the denominator; evening session is a small bonus; flex never penalises.
+  const coreIds=TASKS.filter(t=>t.type==='core').map(t=>t.id);
+  function scoreFor(dayObj){
+    if(!dayObj) return 0;
+    const doneCore=coreIds.filter(id=>dayObj[id]).length;
+    let s=Math.round(doneCore/coreIds.length*100);
+    if(dayObj['evening']) s=Math.min(100,s+5);
+    return s;
+  }
+  const band=s=> s>=85?'good' : s>=60?'ok' : 'bad';
+  const bandWord=s=> s>=85?'On track' : s>=60?'Slipping' : 'Off track';
+
+  // ---- render ----
+  const listEl=document.getElementById('list');
+  function buildList(){
+    const today=data.days[todayKey()]||{};
+    let html=''; let lastGrp='';
+    TASKS.forEach(t=>{
+      if(t.grp!==lastGrp){ html+='<div class="group-label">'+t.grp+'</div>'; lastGrp=t.grp; }
+      const tag = t.type==='core'?'<span class="r-tag tag-core">core</span>'
+               : t.type==='bonus'?'<span class="r-tag tag-bonus">bonus</span>'
+               : '<span class="r-tag tag-flex">flex</span>';
+      html+='<div class="row'+(today[t.id]?' done':'')+'" data-id="'+t.id+'" role="checkbox" tabindex="0" aria-checked="'+(today[t.id]?'true':'false')+'">'
+        +'<span class="box">'+CHECK+'</span>'
+        +'<span class="r-time">'+t.time+'</span>'
+        +'<span class="r-main"><span class="r-label">'+t.label+'</span>'+tag+'</span>'
+        +'</div>';
+    });
+    listEl.innerHTML=html;
+    listEl.querySelectorAll('.row').forEach(row=>{
+      const toggle=()=>flip(row.dataset.id);
+      row.addEventListener('click',toggle);
+      row.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle();}});
+    });
+  }
+
+  function flip(id){
+    const k=todayKey();
+    if(!data.days[k]) data.days[k]={};
+    data.days[k][id]=!data.days[k][id];
+    save();
+    buildList(); renderHero(); renderGraph();
+  }
+
+  function renderHero(){
+    const s=scoreFor(data.days[todayKey()]);
+    const ring=document.getElementById('ringFill');
+    const C=2*Math.PI*52;
+    ring.style.strokeDashoffset = C*(1-s/100);
+    const col=getComputedStyle(document.getElementById('app')).getPropertyValue('--'+band(s)).trim();
+    ring.style.stroke=col;
+    document.getElementById('pct').innerHTML=s+'<small>%</small>';
+    const st=document.getElementById('statusText'); st.textContent=bandWord(s); st.style.color=col;
+
+    let streak=0; const d=new Date();
+    for(;;){
+      const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      if(scoreFor(data.days[k])>=85){streak++; d.setDate(d.getDate()-1);} else break;
+    }
+    document.getElementById('streak').textContent=streak;
+
+    const keys=Object.keys(data.days).filter(k=>Object.keys(data.days[k]).length);
+    if(keys.length){
+      const scores=keys.map(k=>scoreFor(data.days[k]));
+      document.getElementById('avg7').textContent = Math.round(scores.reduce((a,b)=>a+b,0)/scores.length)+'%';
+      document.getElementById('best').textContent = Math.max(...scores)+'%';
+    }
+  }
+
+  function renderGraph(){
+    const g=document.getElementById('graph');
+    const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const tk=todayKey();
+    const tracked=Object.keys(data.days).filter(k=>Object.keys(data.days[k]).length).sort();
+    let start = tracked.length ? keyToDate(tracked[0]) : new Date();
+    const end=new Date();
+    const arr=[];
+    for(let d=new Date(start.getFullYear(),start.getMonth(),start.getDate()); d<=end; d.setDate(d.getDate()+1)){
+      arr.push(new Date(d));
+    }
+    let html=''; let lastMo=-1;
+    arr.forEach(d=>{
+      const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const isToday=k===tk;
+      const has=data.days[k] && Object.keys(data.days[k]).length>0;
+      const s=has?scoreFor(data.days[k]):0;
+      const cls=has?band(s):'';
+      const moLabel = d.getMonth()!==lastMo ? '<span class="mo">'+MO[d.getMonth()]+'</span>' : '';
+      lastMo=d.getMonth();
+      html+='<div class="bar-col'+(isToday?' today':'')+'">'
+        +'<div class="bar-track"><div class="bar '+cls+'" style="height:'+(has?Math.max(s,3):0)+'%" '
+        +'title="'+k+': '+(has?s+'%':'no data')+'"></div></div>'
+        +'<div class="bar-day">'+d.getDate()+moLabel+'</div></div>';
+    });
+    g.innerHTML=html;
+    g.scrollLeft=g.scrollWidth;
+    const span=arr.length;
+    document.getElementById('graphTitle').textContent =
+      span<=1 ? 'Every day' : 'Every day · '+span+' days tracked';
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    data.days[todayKey()]={}; save(); buildList(); renderHero(); renderGraph();
+  });
+
+  document.getElementById('todayLabel').textContent =
+    new Date().toLocaleDateString(undefined,{weekday:'long', month:'long', day:'numeric'});
+
+  load(); buildList(); renderHero(); renderGraph();
+})();
+</script>
+</body>
+</html>
